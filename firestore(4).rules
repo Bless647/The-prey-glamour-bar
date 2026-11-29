@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Only the owner's admin account can change things.
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == "thepreyglourbar@gmail.com";
+    }
+
+    // Site content: prices, services, pictures and the FAQ. Anyone can read it. Only the owner can change it.
+    match /site/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Bookings: customers can create one. Only the owner can read or change them.
+    // Note: "service" is a reserved word in rules, so it is read with ['service'] instead of .service
+    match /bookings/{bookingId} {
+      allow create: if request.resource.data.keys().hasOnly(['name', 'phone', 'service', 'group', 'notes', 'date', 'time', 'appointmentAt', 'status', 'createdAt'])
+        && request.resource.data.status == 'booked'
+        && request.resource.data.appointmentAt is timestamp && request.resource.data.appointmentAt > request.time
+        && request.resource.data.name is string && request.resource.data.name.size() > 1 && request.resource.data.name.size() <= 80
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 20
+        && request.resource.data['service'] is string && request.resource.data['service'].size() <= 200
+        && request.resource.data.group is string && request.resource.data.group.size() > 0 && request.resource.data.group.size() <= 200
+        && request.resource.data.notes is string && request.resource.data.notes.size() <= 1000
+        && request.resource.data.date is string && request.resource.data.time is string
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Rate codes: the name and service for a booking, so the customer never types them again.
+    // Anyone with the code (the booking ID from their email) can read these two fields. Nobody can list them.
+    match /rateTokens/{bookingId} {
+      allow get: if true;
+      allow create: if request.resource.data.keys().hasOnly(['name', 'group'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 1 && request.resource.data.name.size() <= 80
+        && request.resource.data.group is string && request.resource.data.group.size() > 0 && request.resource.data.group.size() <= 200;
+      allow update, delete: if isAdmin();
+    }
+
+    // Ratings: anyone can read them. A rating can only be added once per booking, with the same service
+    // and name as the booking's rate code. The code works at any time.
+    match /ratings/{bookingId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['bookingId', 'name', 'service', 'stars', 'comment', 'createdAt'])
+        && request.resource.data.bookingId == bookingId
+        && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+        && request.resource.data['service'] is string && request.resource.data['service'].size() > 0 && request.resource.data['service'].size() <= 200
+        && request.resource.data.comment is string && request.resource.data.comment.size() > 0 && request.resource.data.comment.size() <= 500
+        && request.resource.data.createdAt == request.time
+        && get(/databases/$(database)/documents/rateTokens/$(bookingId)).data.group == request.resource.data['service']
+        && get(/databases/$(database)/documents/rateTokens/$(bookingId)).data.name == request.resource.data.name;
+      allow update, delete: if isAdmin();
+    }
+  }
+}

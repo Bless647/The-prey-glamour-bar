@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Admin · The Prey Glamour Bar</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body { margin: 0; background: var(--color-blush); color: var(--color-ink); font-family: var(--font-sans); }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 20px 16px 48px; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+    h1 { font-family: var(--font-display); color: var(--color-wine); font-size: 26px; margin: 0; }
+    h2 { font-family: var(--font-display); color: var(--color-wine); font-size: 24px; margin: 0 0 14px; }
+    h3 { font-family: var(--font-display); color: var(--color-wine); font-size: 20px; margin: 26px 0 8px; padding-top: 18px; border-top: 1px solid var(--color-line); }
+    .panel { background: var(--color-paper); border: 1px solid var(--color-line); border-radius: 20px; padding: 20px; margin-bottom: 18px; box-shadow: 0 2px 10px rgba(0,0,0,.04); }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 6px; }
+    input, textarea, select { width: 100%; box-sizing: border-box; font: inherit; padding: 10px 12px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-field); color: var(--color-ink); }
+    input[type="checkbox"] { width: auto; }
+    textarea { resize: vertical; min-height: 64px; }
+    button { font: inherit; font-weight: 600; cursor: pointer; border-radius: 999px; padding: 9px 16px; border: 1px solid var(--color-line); background: var(--color-paper); color: var(--color-ink); }
+    button:hover { border-color: var(--color-rose); }
+    button.primary { background: var(--color-wine); color: #fff; border-color: var(--color-wine); }
+    button.danger { color: #a33; }
+    button.small { padding: 6px 12px; font-size: 13px; }
+    button[aria-selected="true"], button.active { background: var(--color-mist); color: var(--color-wine); border-color: var(--color-wine); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .check { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; margin: 14px 0 0; }
+    .grid-form { display: grid; grid-template-columns: 1fr; gap: 0 16px; }
+    @media (min-width: 640px) { .grid-form { grid-template-columns: 1fr 1fr; } .grid-form .wide { grid-column: 1 / -1; } }
+    .item { border: 1px solid var(--color-line); border-radius: 16px; padding: 14px; margin-bottom: 14px; display: grid; grid-template-columns: 112px 1fr; gap: 16px; background: var(--color-paper); }
+    .item > img { width: 112px; height: 112px; object-fit: cover; border-radius: 12px; }
+    .error { color: var(--color-wine); font-weight: 600; }
+    .status { font-size: 13px; color: var(--color-muted); min-height: 18px; margin: 10px 0 0; }
+    [hidden] { display: none !important; }
+    @media (max-width: 600px) { .item { grid-template-columns: 1fr; } .item > img { width: 100%; height: 200px; } }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>The Prey Glamour Bar · Admin</h1>
+    <button type="button" id="logout" hidden>Log out</button>
+  </div>
+
+  <section id="loginPanel" class="panel" hidden>
+    <form id="loginForm">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <p id="loginError" class="error" hidden></p>
+      <div class="row"><button class="primary" type="submit">Log in</button></div>
+    </form>
+  </section>
+
+  <section id="dashboard" hidden>
+    <div class="tabs panel" style="padding: 12px;">
+      <button type="button" data-tab="gallery">Gallery</button>
+      <button type="button" data-tab="services">Appointments</button>
+      <button type="button" data-tab="pressons">Press-Ons</button>
+      <button type="button" data-tab="faq">FAQ</button>
+    </div>
+
+    <div id="tab-gallery" class="panel">
+      <h2>Gallery</h2>
+      <div id="galleryList"></div>
+      <p id="galleryStatus" class="status"></p>
+
+      <h3>Add a picture</h3>
+      <div class="grid-form">
+        <div class="wide">
+          <label>Picture</label>
+          <div class="row" style="margin-top:0">
+            <button type="button" id="newFilePick" class="small">Choose picture</button>
+            <img id="newPreview" alt="" hidden style="width:80px;height:80px;object-fit:cover;border-radius:12px;">
+          </div>
+          <input id="newFile" type="file" accept="image/*" hidden>
+        </div>
+        <div>
+          <label for="newTitle">Name</label>
+          <input id="newTitle" type="text">
+        </div>
+        <div>
+          <label for="newPrice">Price (R)</label>
+          <input id="newPrice" type="number" min="0" step="1">
+        </div>
+        <div class="wide">
+          <label for="newDescription">Description</label>
+          <textarea id="newDescription"></textarea>
+        </div>
+        <div>
+          <label for="newGalleryButton">Gallery button</label>
+          <select id="newGalleryButton">
+            <option value="get">Get (press-on order)</option>
+            <option value="book">Book Appointment</option>
+          </select>
+        </div>
+      </div>
+      <div class="row"><button class="primary" id="addPicture" type="button">Upload and add</button></div>
+      <p id="addStatus" class="status"></p>
+    </div>
+
+    <div id="tab-services" class="panel" hidden>
+      <h2>Appointments</h2>
+      <h3 style="margin-top:0;border-top:0;padding-top:0">Bookings</h3>
+      <p class="status">Each booking's rating code is in its appointment email. Customers enter it on the Rate service page. Their name and service fill in automatically, and the code works at any time.</p>
+      <div id="bookingList"></div>
+      <div class="row"><button id="refreshBookings" type="button">Refresh bookings</button></div>
+      <p id="bookingStatus" class="status"></p>
+      <h3>Services</h3>
+      <div id="servicesList"></div>
+      <div class="row">
+        <button id="addCard" type="button">Add a service</button>
+        <button class="primary" id="saveServices" type="button">Save services</button>
+      </div>
+      <p id="servicesStatus" class="status"></p>
+    </div>
+
+    <div id="tab-pressons" class="panel" hidden>
+      <h2>Press-Ons</h2>
+      <div id="pressList"></div>
+      <p id="pressListStatus" class="status"></p>
+
+      <h3>Add a press-on</h3>
+      <div class="grid-form">
+        <div class="wide">
+          <label>Picture</label>
+          <div class="row" style="margin-top:0">
+            <button type="button" id="pNewFilePick" class="small">Choose picture</button>
+            <img id="pNewPreview" alt="" hidden style="width:80px;height:80px;object-fit:cover;border-radius:12px;">
+          </div>
+          <input id="pNewFile" type="file" accept="image/*" hidden>
+        </div>
+        <div>
+          <label for="pNewTitle">Name</label>
+          <input id="pNewTitle" type="text">
+        </div>
+        <div>
+          <label for="pNewPrice">Price (R)</label>
+          <input id="pNewPrice" type="number" min="0" step="1">
+        </div>
+        <div class="wide">
+          <label for="pNewDescription">Description</label>
+          <textarea id="pNewDescription"></textarea>
+        </div>
+      </div>
+      <div class="row"><button class="primary" id="pAddPicture" type="button">Upload and add</button></div>
+      <p id="pAddStatus" class="status"></p>
+
+    </div>
+
+    <div id="tab-faq" class="panel" hidden>
+      <h2>FAQ</h2>
+      <p class="status">These questions appear on the About page, in this order.</p>
+      <div id="faqEditor"></div>
+      <div class="row">
+        <button id="addFaq" type="button">Add a question</button>
+        <button class="primary" id="saveFaq" type="button">Save FAQ</button>
+      </div>
+      <p id="faqStatus" class="status"></p>
+    </div>
+  </section>
+</div>
+<script type="module" src="admin.js"></script>
+</body>
+</html>
